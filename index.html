@@ -762,9 +762,10 @@
   //   1. Free rows (cost ≤ 0, e.g. premium-inflow calls) get 1 contract.
   //   2. For every remaining ticker, compute the contract count whose dollar
   //      allocation lands closest to the target midpoint (10% of value).
-  //   3. Rank candidates by net premium % (best yield first).
-  //   4. Pass 1 — fund each candidate to its target-band count if available
-  //      cash allows, capped at ONE target-band position per ticker.
+  //   3. Pass 1 — fund tickers one at a time. Each round, judge every
+  //      unfunded ticker by the position it could actually afford with the cash
+  //      left (in-band first, else closest to band, then net premium yield),
+  //      fund the best, and re-rank. Capped at ONE band position per ticker.
   //   5. Pass 2 — if cash remains, use it: first start new positions
   //      (diversify), then WIDEN existing positions through rising ceilings
   //      (12% → 15% → 20% → 25%), always growing the lowest-weighted position
@@ -850,17 +851,46 @@
       return a.cost - b.cost;
     });
 
-    // ── Pass 1: fund each sensibly-sizeable ticker to one band position ──
-    // Cap at one band position per ticker. Skip oversized tickers (a single
-    // contract already exceeds the band) and anything that doesn't fit.
-    for (const c of candidates) {
-      if (c.oversized) continue;
-      if (c.cost > remaining) continue;
-      const affordableN = Math.min(c.bandN, Math.floor(remaining / c.cost));
-      if (affordableN >= 1) {
-        counts[c.i] = affordableN;
-        remaining -= affordableN * c.cost;
+    // ── Pass 1: fund sensibly-sizeable tickers, one at a time ──
+    // Each round, every unfunded non-oversized ticker that fits is judged by the
+    // position it could ACTUALLY get with the cash left right now (its band
+    // count capped by what's affordable), not by its ideal size. The best one is
+    // funded, cash is updated, and the ranking is redone. Cap: one band
+    // position per ticker. Oversized tickers (one contract exceeds the band)
+    // are skipped here.
+    //   Preference order each round:
+    //     1. Affordable position lands in the 8–12% band
+    //     2. Otherwise, the one closest to the band (per "closest-to-band")
+    //     3. Then higher net premium yield, then closer to the midpoint,
+    //        then cheaper.
+    // True if option a should be funded before option b.
+    const isBetter = (a, b) => {
+      if (a.gap !== b.gap) return a.gap < b.gap;
+      if (a.yld !== b.yld) return a.yld > b.yld;
+      if (a.midDist !== b.midDist) return a.midDist < b.midDist;
+      return a.c.cost < b.c.cost;
+    };
+    const funded = new Set();
+    while (true) {
+      let best = null;
+      for (const c of candidates) {
+        if (c.oversized || funded.has(c.i) || c.cost > remaining) continue;
+        const n = Math.min(c.bandN, Math.floor(remaining / c.cost));
+        if (n < 1) continue;
+        const dollars = n * c.cost;
+        const gap = dollars < targetLow ? targetLow - dollars
+                  : dollars > targetHigh ? dollars - targetHigh : 0;
+        const opt = {
+          c, n, dollars, gap,
+          yld: c.yield / c.cost,
+          midDist: Math.abs(dollars - targetMid)
+        };
+        if (!best || isBetter(opt, best)) best = opt;
       }
+      if (!best) break;
+      counts[best.c.i] = best.n;
+      remaining -= best.n * best.c.cost;
+      funded.add(best.c.i);
     }
 
     // ── Pass 2: use leftover cash, diversify-then-widen ──
