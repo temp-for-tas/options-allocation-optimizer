@@ -1146,32 +1146,41 @@
   // shows a warning banner. Catches accidentally adding the same ticker from
   // two watchlists, which would otherwise let the optimizer size it twice.
   function flagDuplicates(rows) {
-    // Count occurrences of each non-empty ticker name (case-insensitive)
+    // A duplicate is the same ticker AND the same type (put/call), compared
+    // case-insensitively. A put and a call on the same ticker are not flagged.
+    const keyOf = (r) => {
+      const t = r.ticker.trim().toUpperCase();
+      return t ? `${t}|${r.type}` : '';
+    };
+
     const counts = new Map();
     rows.forEach(r => {
-      const key = r.ticker.trim().toUpperCase();
+      const key = keyOf(r);
       if (!key) return;
       counts.set(key, (counts.get(key) || 0) + 1);
     });
 
-    // Names that appear more than once
-    const dupNames = [...counts.entries()].filter(([, n]) => n > 1).map(([k]) => k);
-    const dupSet = new Set(dupNames);
+    // Keys that appear more than once
+    const dupKeys = [...counts.entries()].filter(([, n]) => n > 1).map(([k]) => k);
+    const dupSet = new Set(dupKeys);
 
     // Highlight each duplicated row
     rows.forEach(r => {
-      const key = r.ticker.trim().toUpperCase();
+      const key = keyOf(r);
       r.tr.classList.toggle('row-duplicate', !!key && dupSet.has(key));
     });
 
     // Update the warning banner
-    if (dupNames.length === 0) {
+    if (dupKeys.length === 0) {
       dupWarning.style.display = 'none';
     } else {
-      const list = dupNames.sort().join(', ');
-      const plural = dupNames.length > 1 ? 'tickers are' : 'ticker is';
+      const list = dupKeys.sort().map(k => {
+        const [t, type] = k.split('|');
+        return `${t} ${type}`;
+      }).join(', ');
+      const plural = dupKeys.length > 1 ? 'positions are' : 'position is';
       dupWarningText.textContent =
-        `Duplicate ${plural} listed: ${list}. The same ticker appears on more than one row — remove or disable the extras so it isn't sized twice.`;
+        `Duplicate ${plural} listed: ${list}. The same ticker and type appear on more than one row \u2014 remove or disable the extras so it isn't sized twice.`;
       dupWarning.style.display = 'flex';
     }
   }
