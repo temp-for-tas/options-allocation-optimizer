@@ -43,7 +43,7 @@ Sizing is absolute (against account value), so a ticker that ends up with **0 co
 
 ### Algorithm (per account)
 
-1. **Free rows** — Tickers with non-positive cost (e.g. premium-inflow calls in Enhanced mode) get 1 contract and are excluded from sizing since they don't consume cash.
+1. **Free rows** — Tickers with non-positive cost (e.g. premium-inflow calls in Enhanced mode) are excluded from sizing since they don't consume cash. They default to 1 contract, and you can raise or lower the count per account with the **− / +** buttons in the contracts column (minimum 1). Each account keeps its own count, since you may hold the shares in only one. The premium from these contracts is added to the account's available cash and counts toward its totals.
 
 2. **Band count** — For each remaining ticker, find the contract count whose dollar allocation lands closest to `targetMid`. A ticker is *oversized* if even a single contract exceeds `targetHigh` (funding it would create a concentrated position).
 
