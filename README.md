@@ -12,7 +12,7 @@ A client-side tool for sizing options positions across multiple brokerage accoun
 
    Puts and calls are color-coded: puts get a violet stripe and Type pill, calls get teal. Rows without a ticker stay neutral.
 
-   If the same ticker is entered on more than one row (easy to do when pulling from multiple watchlists), those rows are highlighted and a warning banner appears. Duplicate rows would let the optimizer size the same ticker twice, so remove or disable the extras. Matching is case-insensitive and ignores empty rows.
+   If the same ticker and type are entered on more than one row (easy to do when pulling from multiple watchlists), those rows are highlighted and a warning banner appears. Duplicate rows would let the optimizer size the same ticker twice, so remove or disable the extras. A duplicate means the same ticker and the same type (put or call), so a put and a call on one ticker are not flagged. Matching is case-insensitive and ignores empty rows.
 
 3. **Read results** — The table shows recommended contracts, total cost, and percentage of cash per ticker for each account. Summary cards below the table show allocation, remaining cash, and utilization percentage.
 
