@@ -51,7 +51,7 @@ Sizing is absolute (against account value), so a ticker that ends up with **0 co
 
    This matters when cash is tight. A ticker whose ideal position is 2 contracts but can only afford 1 is treated as the underweight 1-contract position it would really be, so a slightly lower-yielding ticker that fits the band properly will win.
 
-4. 4. **Pass 2 — use leftover cash (diversify, then widen)** — If cash remains after the disciplined pass, it's put to work in order:
+4. **Pass 2 — use leftover cash (diversify, then widen)** — If cash remains after the disciplined pass, it's put to work in order:
    - **Diversify first** — start new positions for any unfunded, non-oversized ticker that fits.
    - **Then widen** — grow existing positions through rising ceilings (**12% → 15% → 20% → 25%**). At each ceiling, a contract is added to the **lowest-weighted** eligible position first ("spread before deepen"), so weight is distributed rather than piled onto one ticker. No position ever exceeds the **25% hard cap**.
    - **Last resort** — if cash still can't be used (e.g. only an oversized unfunded ticker remains), fund one oversized position rather than leaving the cash idle, still within the 25% cap.
