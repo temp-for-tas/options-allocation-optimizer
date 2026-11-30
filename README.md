@@ -47,11 +47,11 @@ Sizing is absolute (against account value), so a ticker that ends up with **0 co
 
 2. **Band count** — For each remaining ticker, find the contract count whose dollar allocation lands closest to `targetMid`. A ticker is *oversized* if even a single contract exceeds `targetHigh` (funding it would create a concentrated position).
 
-3. **Rank candidates** — by, in order: not-oversized first, then in-band achievable, then net premium yield (yield ÷ cost, best first), then closeness to the band midpoint, then cheaper cost.
+3. **Pass 1 — disciplined sizing (one ticker at a time)** — Each round, every unfunded, non-oversized ticker is judged by the position it could **actually afford with the cash left right now** (its band count, capped by what fits), not by its ideal size. The best one is funded, cash is updated, and the ranking is redone. Preference order: affordable position lands in the 8–12% band; otherwise the one closest to the band; then higher net premium yield; then closer to the midpoint; then cheaper. Capped at **one target-band position per ticker**, so cash isn't concentrated by doubling up.
 
-4. **Pass 1 — disciplined sizing** — Walk the ranked list and fund each non-oversized ticker to its band count, if available cash allows. Capped at **one target-band position per ticker**, so cash isn't concentrated by doubling up.
+   This matters when cash is tight. A ticker whose ideal position is 2 contracts but can only afford 1 is treated as the underweight 1-contract position it would really be, so a slightly lower-yielding ticker that fits the band properly will win.
 
-5. **Pass 2 — use leftover cash (diversify, then widen)** — If cash remains after the disciplined pass, it's put to work in order:
+4. **Pass 2 — use leftover cash (diversify, then widen)** — If cash remains after the disciplined pass, it's put to work in order:
    - **Diversify first** — start new positions for any unfunded, non-oversized ticker that fits.
    - **Then widen** — grow existing positions through rising ceilings (**12% → 15% → 20% → 25%**). At each ceiling, a contract is added to the **lowest-weighted** eligible position first ("spread before deepen"), so weight is distributed rather than piled onto one ticker. No position ever exceeds the **25% hard cap**.
    - **Last resort** — if cash still can't be used (e.g. only an oversized unfunded ticker remains), fund one oversized position rather than leaving the cash idle, still within the 25% cap.
@@ -63,7 +63,7 @@ This delivers the intended behavior on two fronts:
 
 ### Ranking by Yield
 
-Candidates are ranked by net premium % (`(premium × 100 − fees) ÷ cost` in Enhanced mode). Higher-yielding tickers are funded first, so selection is meaningful and deterministic rather than arbitrary.
+Among tickers that are equally well sized, net premium % (`(premium × 100 − fees) ÷ cost` in Enhanced mode) decides: the higher-yielding ticker is funded first, so selection is meaningful and deterministic rather than arbitrary. Yield never outranks sizing, so a tiny yield edge can't push a badly underweight position ahead of a properly sized one.
 
 ### Funds Needed Calculation
 
