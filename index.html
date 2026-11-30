@@ -228,6 +228,24 @@
     }
     td select option { background: #1e2330; }
 
+    /* ── Put / Call color coding (violet = put, teal = call) ── */
+    /* Stripe on the left edge of the row */
+    tbody tr.type-put  td.col-include { box-shadow: inset 3px 0 0 #8b5cf6; }
+    tbody tr.type-call td.col-include { box-shadow: inset 3px 0 0 #14b8a6; }
+    /* Tinted pill on the Type dropdown */
+    tbody tr.type-put .inp-type {
+      background: rgba(139, 92, 246, 0.16);
+      border-color: rgba(139, 92, 246, 0.45);
+      color: #c4b5fd;
+      font-weight: 600;
+    }
+    tbody tr.type-call .inp-type {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: rgba(20, 184, 166, 0.45);
+      color: #5eead4;
+      font-weight: 600;
+    }
+
     .col-cost {
       color: #94a3b8;
       font-size: 0.82rem;
@@ -1136,6 +1154,9 @@
       const included = tr.querySelector('.inp-include').checked;
       // Dim excluded rows for visual feedback
       tr.classList.toggle('row-excluded', !included);
+      // Color-code put vs call (rows with no ticker yet stay neutral)
+      tr.classList.toggle('type-put',  !!ticker && type === 'put');
+      tr.classList.toggle('type-call', !!ticker && type === 'call');
       rows.push({ ticker, type, strike, premium, cost, included, tr });
     });
     return rows;
