@@ -665,7 +665,7 @@
   <div class="toggle-wrap">
     <span id="mode-label-basic">Basic</span>
     <label class="toggle">
-      <input type="checkbox" id="mode-toggle" checked />
+      <input autocomplete="off" type="checkbox" id="mode-toggle" checked />
       <span class="slider"></span>
     </label>
     <span id="mode-label-enhanced">Enhanced</span>
@@ -724,11 +724,11 @@
   <div class="roll-calc-inputs">
     <div class="field-group">
       <label for="roll-strike">Put Strike ($)</label>
-      <input type="number" id="roll-strike" placeholder="e.g. 150" step="0.01" />
+      <input autocomplete="off" type="number" id="roll-strike" placeholder="e.g. 150" step="0.01" />
     </div>
     <div class="field-group">
       <label for="roll-current">Current Price ($)</label>
-      <input type="number" id="roll-current" placeholder="e.g. 132" step="0.01" />
+      <input autocomplete="off" type="number" id="roll-current" placeholder="e.g. 132" step="0.01" />
     </div>
   </div>
   <div class="roll-result neutral" id="roll-result">
@@ -1034,11 +1034,11 @@
     div.dataset.acctId = acct.id;
 
     div.innerHTML = `
-      <input type="text" class="acct-name" placeholder="Account name" value="${acct.name}" />
+      <input autocomplete="off" type="text" class="acct-name" placeholder="Account name" value="${acct.name}" />
       <label style="font-size:0.75rem;color:#64748b">Value:</label>
-      <input type="number" class="acct-value" min="0" step="100" placeholder="Account Value" value="${acct.accountValue || ''}" />
+      <input autocomplete="off" type="number" class="acct-value" min="0" step="100" placeholder="Account Value" value="${acct.accountValue || ''}" />
       <label style="font-size:0.75rem;color:#64748b">Available:</label>
-      <input type="number" class="acct-cash" min="0" step="100" placeholder="Available for Trade" value="${acct.cash || ''}" />
+      <input autocomplete="off" type="number" class="acct-cash" min="0" step="100" placeholder="Available for Trade" value="${acct.cash || ''}" />
       <span class="pos-hint" data-acct-id="${acct.id}">8–12%: —</span>
       <button class="btn-remove-acct" title="Remove account">✕</button>
     `;
@@ -1121,19 +1121,19 @@
     let html = `
       <td class="col-include">
         <label class="row-toggle" title="Include this ticker in optimization">
-          <input type="checkbox" class="inp-include" checked />
+          <input autocomplete="off" type="checkbox" class="inp-include" checked />
           <span class="row-toggle-slider"></span>
         </label>
       </td>
-      <td><input class="inp-ticker" type="text" placeholder="AAPL" value="${ticker}" /></td>
+      <td><input autocomplete="off" class="inp-ticker" type="text" placeholder="AAPL" value="${ticker}" /></td>
       <td>
-        <select class="inp-type">
+        <select autocomplete="off" class="inp-type">
           <option value="put"  ${type === 'put'  ? 'selected' : ''}>Put</option>
           <option value="call" ${type === 'call' ? 'selected' : ''}>Call</option>
         </select>
       </td>
-      <td><input class="inp-strike"  type="number" min="0" step="0.5"  placeholder="150" value="${strike}" /></td>
-      <td><input class="inp-premium" type="number" min="0" step="0.01" placeholder="1.50" value="${premium}" /></td>
+      <td><input autocomplete="off" class="inp-strike"  type="number" min="0" step="0.5"  placeholder="150" value="${strike}" /></td>
+      <td><input autocomplete="off" class="inp-premium" type="number" min="0" step="0.01" placeholder="1.50" value="${premium}" /></td>
       <td class="col-prem-pct">—</td>
       <td class="col-cost">—</td>`;
 
