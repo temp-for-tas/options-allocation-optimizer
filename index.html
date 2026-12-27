@@ -228,6 +228,17 @@
     }
     td select option { background: #1e2330; }
 
+    /* ── Call contract stepper ── */
+    .qty-stepper { display: inline-flex; align-items: center; gap: 6px; }
+    .qty-val { min-width: 1.4em; text-align: center; }
+    button.qty-btn {
+      width: 20px; height: 20px; padding: 0;
+      line-height: 1; font-size: 0.9rem; font-weight: 700;
+      background: #1e3a5f; color: #4f8ef7;
+      border: 1px solid #2a4a75; border-radius: 4px;
+    }
+    button.qty-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
     /* ── Put / Call color coding (violet = put, teal = call) ── */
     /* Stripe on the left edge of the row */
     tbody tr.type-put  td.col-include { box-shadow: inset 3px 0 0 #8b5cf6; }
@@ -759,7 +770,8 @@
   // and prefer fewer, properly-sized positions over many tiny ones.
   //
   // Algorithm (per account):
-  //   1. Free rows (cost ≤ 0, e.g. premium-inflow calls) get 1 contract.
+  //   1. Free rows (cost ≤ 0, e.g. premium-inflow calls) get the quantity the
+  //      user set (default 1) and are excluded from sizing.
   //   2. For every remaining ticker, compute the contract count whose dollar
   //      allocation lands closest to the target midpoint (10% of value).
   //   3. Pass 1 — fund tickers one at a time. Each round, judge every
@@ -773,7 +785,7 @@
   //
   // Sizing is absolute (against account value), so a ticker that ends up
   // with 0 contracts never influences the sizing of the others.
-  function optimize(rows, availableCash, accountValue) {
+  function optimize(rows, availableCash, accountValue, freeQty = []) {
     const solverBadge = document.getElementById('solver-badge');
     solverBadge.textContent = 'Target Band';
     solverBadge.className    = 'solver-badge ilp';
@@ -785,7 +797,7 @@
     // from sizing since they don't consume cash.
     const freeIdx = [];
     rows.forEach((r, i) => {
-      if (r.cost <= 0) { counts[i] = 1; freeIdx.push(i); }
+      if (r.cost <= 0) { counts[i] = Math.max(1, freeQty[i] || 1); freeIdx.push(i); }
     });
 
     const activeIdx = rows
@@ -793,7 +805,7 @@
       .filter(i => !freeIdx.includes(i) && rows[i].cost > 0);
     if (activeIdx.length === 0) return counts;
 
-    const freeCost = freeIdx.reduce((s, i) => s + rows[i].cost, 0);
+    const freeCost = freeIdx.reduce((s, i) => s + rows[i].cost * counts[i], 0);
     let remaining  = availableCash - freeCost;
     if (remaining <= 0) return counts;
 
@@ -1285,16 +1297,25 @@
   }
 
   // ── Expensive solve: ILP per account + per-row cells + summaries ─
+  // ── User-set contract quantities for "free" rows (calls) ───
+  // Calls cost nothing to open, so the optimizer doesn't size them. The user
+  // sets how many contracts they're selling per account instead (default 1).
+  const freeQtyStore = new Map();           // "rowId|acctId" -> contracts
+  const MAX_FREE_QTY = 999;
+  const qtyKey = (r, acct) => `${r.tr.dataset.id}|${acct.id}`;
+  const getFreeQty = (r, acct) => freeQtyStore.get(qtyKey(r, acct)) || 1;
+
   function runSolve() {
     const rows = readRows();
     const activeRows = rows.filter(r => r.strike > 0 && r.included);
 
     // Run optimizer per account
     const results = accounts.map(acct => {
-      const counts = optimize(activeRows, acct.cash, acct.accountValue);
+      const freeQty = activeRows.map(r => getFreeQty(r, acct));
+      const counts = optimize(activeRows, acct.cash, acct.accountValue, freeQty);
       const totalUsed = activeRows.reduce((sum, r, i) => sum + r.cost * counts[i], 0);
       const totalPremium = activeRows.reduce((sum, r, i) => sum + r.premium * 100 * counts[i], 0);
-      return { acct, counts, totalUsed, totalPremium };
+      return { acct, counts, totalUsed, totalPremium, freeQty };
     });
 
     // Update per-account cells in each row
@@ -1309,7 +1330,17 @@
         const count = (idx >= 0) ? results[ai].counts[idx] : 0;
 
         if (count > 0) {
-          recCell.textContent = count;
+          if (r.cost <= 0) {
+            // Free row (call): let the user set how many contracts
+            recCell.innerHTML =
+              `<span class="qty-stepper">` +
+              `<button class="qty-btn" data-dir="-1" data-acct="${acct.id}" title="Fewer contracts"${count <= 1 ? ' disabled' : ''}>\u2212</button>` +
+              `<span class="qty-val">${count}</span>` +
+              `<button class="qty-btn" data-dir="1" data-acct="${acct.id}" title="More contracts"${count >= MAX_FREE_QTY ? ' disabled' : ''}>+</button>` +
+              `</span>`;
+          } else {
+            recCell.textContent = count;
+          }
           recCell.classList.remove('empty');
           const rowTotal = r.cost * count;
           totalCell.textContent = '$' + rowTotal.toLocaleString('en-US', {
@@ -1404,7 +1435,7 @@
     fundsContent.innerHTML = '';
     let anyShown = false;
 
-    results.forEach(({ acct, counts, totalUsed }) => {
+    results.forEach(({ acct, counts, totalUsed, freeQty }) => {
       const cash = acct.cash;
       if (activeRows.length === 0 || cash <= 0) return;
 
@@ -1435,7 +1466,7 @@
 
       for (const x of candidates) {
         const trialCash      = cash + x;
-        const trialCounts    = optimize(activeRows, trialCash, acct.accountValue);
+        const trialCounts    = optimize(activeRows, trialCash, acct.accountValue, freeQty);
         const trialUsed      = activeRows.reduce((s, r, i) => s + r.cost * trialCounts[i], 0);
         const trialPct       = trialUsed / trialCash;
         const trialRemaining = trialCash - trialUsed;
@@ -1524,12 +1555,27 @@
   btnReset.addEventListener('click', () => {
     tableBody.innerHTML = '';
     rowId = 0;
+    freeQtyStore.clear();   // row ids restart, so drop old call quantities
     for (let i = 0; i < 10; i++) addRow();
     recalculateNow();
   });
 
   btnAddAcct.addEventListener('click', () => {
     addAccount('', '', '');
+  });
+
+  // ── Call contract stepper (− / +) ──────────────────────────
+  tableBody.addEventListener('click', (e) => {
+    const btn = e.target.closest('.qty-btn');
+    if (!btn || btn.disabled) return;
+    const tr = btn.closest('tr[data-id]');
+    const acct = accounts.find(a => String(a.id) === btn.dataset.acct);
+    if (!tr || !acct) return;
+    const key = `${tr.dataset.id}|${acct.id}`;
+    const cur = freeQtyStore.get(key) || 1;
+    const next = Math.min(MAX_FREE_QTY, Math.max(1, cur + Number(btn.dataset.dir)));
+    freeQtyStore.set(key, next);
+    recalculateNow();
   });
 
   // ── Funds-needed Calculate button ──────────────────────────
